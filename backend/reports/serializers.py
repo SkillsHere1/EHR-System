@@ -13,7 +13,7 @@ class ReportSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'report_id', 'patient', 'patient_name',
             'report_type', 'status', 'physician', 'file_size',
-            'notes', 'date',
+            'attached_file', 'notes', 'date',
             'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']

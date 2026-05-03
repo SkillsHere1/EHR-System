@@ -25,9 +25,10 @@ interface NewAppointmentModalProps {
     onClose: () => void;
     onCreated: () => void;
     defaultDate?: string;
+    editTarget?: Appointment | null;
 }
 
-const NewAppointmentModal = ({ isOpen, onClose, onCreated, defaultDate }: NewAppointmentModalProps) => {
+const NewAppointmentModal = ({ isOpen, onClose, onCreated, defaultDate, editTarget }: NewAppointmentModalProps) => {
     const { lang } = useLanguage();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -50,21 +51,32 @@ const NewAppointmentModal = ({ isOpen, onClose, onCreated, defaultDate }: NewApp
     // Fetch real patients and providers when modal opens
     useEffect(() => {
         if (isOpen) {
-            setPatientId('');
-            setPatientSearch('');
-            setProviderId('');
-            setDate(defaultDate || fmt(new Date()));
-            setTime('09:00');
-            setDuration(30);
-            setType('consultation');
-            setNotes('');
+            if (editTarget) {
+                setPatientId(editTarget.patient_id);
+                setPatientSearch(editTarget.patient_name);
+                setProviderId(editTarget.provider_id);
+                setDate(editTarget.date);
+                setTime(editTarget.time.substring(0, 5)); // Handle "HH:MM:SS" if returned by API
+                setDuration(editTarget.duration);
+                setType(editTarget.type);
+                setNotes(editTarget.notes || '');
+            } else {
+                setPatientId('');
+                setPatientSearch('');
+                setProviderId('');
+                setDate(defaultDate || fmt(new Date()));
+                setTime('09:00');
+                setDuration(30);
+                setType('consultation');
+                setNotes('');
+            }
             setError(null);
 
             // Fetch real data
             patientsAPI.getAll().then(setAllPatients).catch(console.error);
             appointmentsAPI.getProviders().then(setProviders).catch(console.error);
         }
-    }, [isOpen, defaultDate]);
+    }, [isOpen, defaultDate, editTarget]);
 
     const filteredPatients = useMemo(() => {
         if (!patientSearch.trim()) return allPatients;
@@ -97,7 +109,11 @@ const NewAppointmentModal = ({ isOpen, onClose, onCreated, defaultDate }: NewApp
                 notes: notes || undefined,
             };
 
-            await appointmentsAPI.create(data);
+            if (editTarget) {
+                await appointmentsAPI.update(editTarget.id, data);
+            } else {
+                await appointmentsAPI.create(data);
+            }
 
             onCreated();
             onClose();
@@ -128,7 +144,7 @@ const NewAppointmentModal = ({ isOpen, onClose, onCreated, defaultDate }: NewApp
                         </div>
                         <div>
                             <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-                                {lang === 'ar' ? 'موعد جديد' : 'New Appointment'}
+                                {editTarget ? (lang === 'ar' ? 'تعديل الموعد' : 'Edit Appointment') : (lang === 'ar' ? 'موعد جديد' : 'New Appointment')}
                             </h2>
                             <p className="text-xs text-gray-500 dark:text-gray-400">
                                 {lang === 'ar' ? 'أدخل تفاصيل الموعد' : 'Fill in the appointment details'}
@@ -353,7 +369,7 @@ const NewAppointmentModal = ({ isOpen, onClose, onCreated, defaultDate }: NewApp
                             ) : (
                                 <>
                                     <Plus className="w-4 h-4" />
-                                    {lang === 'ar' ? 'إنشاء الموعد' : 'Create Appointment'}
+                                    {editTarget ? (lang === 'ar' ? 'حفظ التعديلات' : 'Save Changes') : (lang === 'ar' ? 'إنشاء الموعد' : 'Create Appointment')}
                                 </>
                             )}
                         </button>

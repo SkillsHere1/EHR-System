@@ -2,12 +2,13 @@ import { useState, useMemo, useEffect } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
     Pill, Plus, Search, Edit, StopCircle, Loader2,
-    AlertTriangle, X, User, ClipboardList,
+    AlertTriangle, ClipboardList, CheckCircle2,
     ChevronUp, ChevronDown, Activity, Clock,
     FileText, CalendarDays,
 } from 'lucide-react';
 import AddPrescriptionModal from '../../components/prescriptions/AddPrescriptionModal';
-import { prescriptionsAPI, type PrescriptionItem } from '../../api/prescriptions';
+import { prescriptionsAPI } from '../../api/prescriptions';
+import { tMed } from '../../utils/medicalTranslations';
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES (for local display, mapped from API response)
@@ -54,7 +55,7 @@ const PrescriptionsPage = () => {
     const [searchQuery, setSearchQuery]     = useState('');
     const [sortKey, setSortKey]             = useState<SortKey>('datePrescribed');
     const [sortDir, setSortDir]             = useState<SortDir>('desc');
-    const [loading, setLoading]             = useState(true);
+    const [, setLoading]             = useState(true);
 
     /* ── Fetch prescriptions from API ─────────────────────────── */
     const fetchPrescriptions = async () => {
@@ -85,8 +86,9 @@ const PrescriptionsPage = () => {
         fetchPrescriptions();
     }, []);
 
-    /* add modal */
+    /* add / edit modal */
     const [showAddModal, setShowAddModal]     = useState(false);
+    const [editTarget, setEditTarget]         = useState<PrescriptionRow | null>(null);
 
     /* discontinue modal */
     const [discTarget, setDiscTarget]         = useState<PrescriptionRow | null>(null);
@@ -142,6 +144,18 @@ const PrescriptionsPage = () => {
         }
     };
 
+    /* ── complete ───────────────────────────────────────────── */
+    const handleComplete = async (id: number) => {
+        try {
+            await prescriptionsAPI.update(id, { status: 'completed' });
+            setPrescriptions(prev =>
+                prev.map(rx => rx.id === id ? { ...rx, status: 'completed' as const } : rx)
+            );
+        } catch (error) {
+            console.error('Failed to complete prescription:', error);
+        }
+    };
+
     /* ── shared styles ─────────────────────────────────────────── */
     const inputCls = 'w-full px-4 py-2.5 rounded-lg bg-white dark:bg-[#141B2D] border border-gray-200 dark:border-[#2A3A5C] text-gray-900 dark:text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition-all text-sm';
     const labelCls = 'block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wider';
@@ -175,7 +189,7 @@ const PrescriptionsPage = () => {
                         {isAr ? `${prescriptions.length} وصفة مسجّلة` : `${prescriptions.length} prescription${prescriptions.length !== 1 ? 's' : ''} on file`}
                     </p>
                 </div>
-                <button onClick={() => setShowAddModal(true)}
+                <button onClick={() => { setEditTarget(null); setShowAddModal(true); }}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm text-white
                                bg-gradient-to-r from-cyan-500 to-blue-600
                                shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40
@@ -271,7 +285,7 @@ const PrescriptionsPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
                                                 <Pill className="w-4 h-4 text-cyan-400/60 shrink-0" />
-                                                <span className="text-gray-800 dark:text-gray-200 font-medium">{rx.medication}</span>
+                                                <span className="text-gray-800 dark:text-gray-200 font-medium">{tMed(rx.medication, lang)}</span>
                                             </div>
                                         </td>
 
@@ -282,7 +296,7 @@ const PrescriptionsPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 text-xs">
                                                 <Clock className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
-                                                {rx.frequency}
+                                                {tMed(rx.frequency, lang)}
                                             </div>
                                         </td>
 
@@ -306,16 +320,24 @@ const PrescriptionsPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center justify-end gap-1">
                                                 <button
+                                                    onClick={() => { setEditTarget(rx); setShowAddModal(true); }}
                                                     className="p-2 rounded-lg text-gray-400 hover:text-cyan-400 hover:bg-cyan-500/10 transition-all"
                                                     title={isAr ? 'تعديل' : 'Edit'}>
                                                     <Edit className="w-4 h-4" />
                                                 </button>
                                                 {rx.status === 'active' && (
-                                                    <button onClick={() => { setDiscTarget(rx); setDiscReason(''); }}
-                                                        className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
-                                                        title={isAr ? 'إيقاف الوصفة' : 'Discontinue'}>
-                                                        <StopCircle className="w-4 h-4" />
-                                                    </button>
+                                                    <>
+                                                        <button onClick={() => handleComplete(rx.id)}
+                                                            className="p-2 rounded-lg text-gray-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"
+                                                            title={isAr ? 'اكتملت الوصفة' : 'Mark as Completed'}>
+                                                            <CheckCircle2 className="w-4 h-4" />
+                                                        </button>
+                                                        <button onClick={() => { setDiscTarget(rx); setDiscReason(''); }}
+                                                            className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                                                            title={isAr ? 'إيقاف الوصفة' : 'Discontinue'}>
+                                                            <StopCircle className="w-4 h-4" />
+                                                        </button>
+                                                    </>
                                                 )}
                                             </div>
                                         </td>
@@ -332,8 +354,9 @@ const PrescriptionsPage = () => {
                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
             <AddPrescriptionModal
                 isOpen={showAddModal}
-                onClose={() => setShowAddModal(false)}
+                onClose={() => { setShowAddModal(false); setEditTarget(null); }}
                 onSuccess={() => fetchPrescriptions()}
+                editTarget={editTarget}
             />
 
             {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -2,12 +2,13 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
     FlaskConical, Plus, Search, Eye, Edit, Trash2, Loader2,
-    AlertTriangle, X, ChevronUp, ChevronDown, Activity,
+    AlertTriangle, X, ChevronUp, ChevronDown,
     Clock, CheckCircle2, AlertCircle, MoreVertical,
     CalendarDays, FileText, Beaker,
 } from 'lucide-react';
 import { patientsAPI, type PatientListItem } from '../../api/patients';
 import { labResultsAPI } from '../../api/lab-results';
+import { tMed } from '../../utils/medicalTranslations';
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -48,8 +49,8 @@ const statusConfig = {
 };
 
 /* ── Dropdown actions menu ───────────────────────────────────── */
-const ActionsMenu = ({ result, onView, onEdit, onDelete, isAr }: {
-    result: LabResultRow;
+const ActionsMenu = ({ onView, onEdit, onDelete, isAr }: {
+
     onView: () => void;
     onEdit: () => void;
     onDelete: () => void;
@@ -103,7 +104,7 @@ const LabResultsPage = () => {
     const [searchQuery, setSearchQuery]   = useState('');
     const [sortKey, setSortKey]           = useState<SortKey>('date');
     const [sortDir, setSortDir]           = useState<SortDir>('desc');
-    const [pageLoading, setPageLoading]   = useState(true);
+    const [, setPageLoading]   = useState(true);
 
     /* ── Fetch lab results from API ───────────────────────────── */
     const fetchLabResults = async () => {
@@ -406,7 +407,7 @@ const LabResultsPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
                                                 <Beaker className="w-3.5 h-3.5 text-cyan-400/50 shrink-0" />
-                                                <span className="text-gray-800 dark:text-gray-200 text-sm">{row.testType}</span>
+                                                <span className="text-gray-800 dark:text-gray-200 text-sm">{tMed(row.testType, lang)}</span>
                                             </div>
                                         </td>
 
@@ -435,7 +436,6 @@ const LabResultsPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex justify-end">
                                                 <ActionsMenu
-                                                    result={row}
                                                     onView={() => setViewTarget(row)}
                                                     onEdit={() => openEdit(row)}
                                                     onDelete={() => setDeleteTarget(row)}
@@ -470,12 +470,12 @@ const LabResultsPage = () => {
                         <div className="p-6 space-y-4">
                             {[
                                 { label: isAr ? 'المريض' : 'Patient',     value: viewTarget.patientName },
-                                { label: isAr ? 'الفحص' : 'Test',         value: viewTarget.testType },
+                                { label: isAr ? 'الفحص' : 'Test',         value: tMed(viewTarget.testType, lang) },
                                 { label: isAr ? 'النتيجة' : 'Result',     value: `${viewTarget.resultValue} ${viewTarget.unit}` },
                                 { label: isAr ? 'المرجعي' : 'Reference',  value: viewTarget.referenceRange },
                                 { label: isAr ? 'التاريخ' : 'Date',       value: fmtDate(viewTarget.date) },
                                 { label: isAr ? 'الحالة' : 'Status',      value: statusConfig[viewTarget.status].label },
-                                { label: isAr ? 'ملاحظات' : 'Notes',      value: viewTarget.notes || '—' },
+                                { label: isAr ? 'ملاحظات' : 'Notes',      value: tMed(viewTarget.notes, lang) || '—' },
                             ].map((item, i) => (
                                 <div key={i} className="flex justify-between items-start">
                                     <span className="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-medium min-w-[100px]">{item.label}</span>

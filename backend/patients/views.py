@@ -13,6 +13,7 @@ class PatientViewSet(viewsets.ModelViewSet):
     """ViewSet for Patient CRUD operations"""
     queryset = Patient.objects.all()
     permission_classes = [IsAuthenticated]
+    pagination_class = None
     
     def get_serializer_class(self):
         if self.action == 'list':
@@ -67,24 +68,23 @@ class DashboardStatsView(APIView):
         # Total patients
         total_patients = Patient.objects.count()
         
-        # Today's appointments (from real Appointment model)
+        # Total active appointments
         from appointments.models import Appointment
-        today_appointments = Appointment.objects.filter(date=today).exclude(status='cancelled').count()
+        total_appointments = Appointment.objects.exclude(status__in=['completed', 'cancelled']).count()
         
         # Pending prescriptions (active, not dispensed)
         from prescriptions.models import Prescription
         pending_prescriptions = Prescription.objects.filter(status='active').count()
         
-        # Lab results ready (normal or abnormal in last 7 days)
+        # Lab results ready (normal or abnormal)
         from lab_results.models import LabResult
         lab_results_ready = LabResult.objects.filter(
-            date__gte=today - timedelta(days=7),
             status__in=['normal', 'abnormal']
         ).count()
         
         return Response({
             'total_patients': total_patients,
-            'today_appointments': today_appointments,
+            'total_appointments': total_appointments,
             'pending_prescriptions': pending_prescriptions,
             'lab_results_ready': lab_results_ready
         })

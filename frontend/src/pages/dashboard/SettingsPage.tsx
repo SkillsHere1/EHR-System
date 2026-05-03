@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 
 // ── Types ───────────────────────────────────────────────────────────────────
-type SettingsTab = 'preferences' | 'notifications' | 'security' | 'clinic';
+type SettingsTab = 'preferences' | 'notifications' | 'security';
 
 interface NotifPref {
     key: string;
@@ -56,7 +56,6 @@ const SettingsPage = () => {
     const [sessionTimeout, setSessionTimeout] = useState(15);
 
     // ── Security state ──────────────────────────────────────────────────
-    const [twoFAEnabled, setTwoFAEnabled] = useState(false);
     const [showCurrentPw, setShowCurrentPw] = useState(false);
     const [showNewPw, setShowNewPw] = useState(false);
     const [showConfirmPw, setShowConfirmPw] = useState(false);
@@ -72,17 +71,15 @@ const SettingsPage = () => {
         { key: 'system', labelKey: 'settings_notify_system', descKey: 'settings_notify_system_desc', inApp: true, email: false },
     ]);
 
-    // ── Clinic state ────────────────────────────────────────────────────
-    const [clinicName, setClinicName] = useState(lang === 'ar' ? 'مستشفى بغداد المركزي' : 'Baghdad Central Hospital');
-    const [clinicHours, setClinicHours] = useState('08:00 - 16:00');
-    const [slotDuration, setSlotDuration] = useState(30);
+    // ── Current User ────────────────────────────────────────────────────
+    const userStr = localStorage.getItem('user');
+    const currentUser = userStr ? JSON.parse(userStr) : null;
 
     // ── Tabs config ─────────────────────────────────────────────────────
     const tabs: { key: SettingsTab; labelKey: string; icon: typeof Settings }[] = [
         { key: 'preferences', labelKey: 'settings_preferences', icon: Palette },
         { key: 'notifications', labelKey: 'settings_notifications', icon: Bell },
         { key: 'security', labelKey: 'settings_security', icon: Shield },
-        { key: 'clinic', labelKey: 'settings_clinic', icon: Building2 },
     ];
 
     // ── Default view options ────────────────────────────────────────────
@@ -349,45 +346,48 @@ const SettingsPage = () => {
 
     const renderSecurity = () => (
         <div className="space-y-6">
-            {/* 2FA Toggle */}
+            {/* User Profile Overview */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="w-11 h-11 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                            <Shield className="w-5 h-5 text-green-600 dark:text-green-400" />
-                        </div>
-                        <div>
-                            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-                                {t('settings_2fa' as any)}
-                            </h3>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
-                                {t('settings_2fa_desc' as any)}
-                            </p>
-                        </div>
+                <div className="flex items-center gap-4 mb-6">
+                    <div className="w-11 h-11 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center">
+                        <Users className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                     </div>
-                    <button
-                        onClick={() => setTwoFAEnabled(!twoFAEnabled)}
-                        className={`relative w-14 h-8 rounded-full transition-colors duration-200 ${
-                            twoFAEnabled ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
-                        }`}
-                    >
-                        <span
-                            className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transform transition-transform duration-200 ${
-                                twoFAEnabled ? 'translate-x-6' : 'translate-x-0'
-                            }`}
-                        />
-                    </button>
-                </div>
-                {twoFAEnabled && (
-                    <div className="mt-4 p-4 rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
-                        <p className="text-sm text-green-700 dark:text-green-300 flex items-center gap-2">
-                            <Check className="w-4 h-4" />
-                            {lang === 'ar'
-                                ? 'المصادقة الثنائية مفعلة. سيُطلب رمز عند تسجيل الدخول.'
-                                : '2FA is enabled. A verification code will be required on login.'}
+                    <div>
+                        <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                            {lang === 'ar' ? 'الملف الشخصي' : 'User Profile'}
+                        </h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                            {lang === 'ar' ? 'معلومات الحساب الأساسية' : 'Basic account information'}
                         </p>
                     </div>
-                )}
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                            {lang === 'ar' ? 'اسم المستخدم' : 'Username'}
+                        </label>
+                        <div className="text-gray-900 dark:text-white font-medium bg-gray-50 dark:bg-gray-700/50 px-4 py-2.5 rounded-xl border border-gray-100 dark:border-gray-700">
+                            @{currentUser?.username || '—'}
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                            {lang === 'ar' ? 'الاسم المعروض' : 'Display Name'}
+                        </label>
+                        <div className="text-gray-900 dark:text-white font-medium bg-gray-50 dark:bg-gray-700/50 px-4 py-2.5 rounded-xl border border-gray-100 dark:border-gray-700">
+                            {currentUser?.first_name || currentUser?.last_name ? `${currentUser.first_name} ${currentUser.last_name}`.trim() : '—'}
+                        </div>
+                    </div>
+                    <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                            {lang === 'ar' ? 'البريد الإلكتروني' : 'Email Address'}
+                        </label>
+                        <div className="text-gray-900 dark:text-white font-medium bg-gray-50 dark:bg-gray-700/50 px-4 py-2.5 rounded-xl border border-gray-100 dark:border-gray-700">
+                            {currentUser?.email || '—'}
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {/* Change Password */}
@@ -515,94 +515,7 @@ const SettingsPage = () => {
         </div>
     );
 
-    const renderClinic = () => (
-        <div className="space-y-6">
-            {/* Clinic Name */}
-            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
-                <div className="flex items-center gap-4 mb-4">
-                    <div className="w-11 h-11 rounded-xl bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center">
-                        <Building2 className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-                            {t('settings_clinic_name' as any)}
-                        </h3>
-                    </div>
-                </div>
-                <input
-                    type="text"
-                    value={clinicName}
-                    onChange={(e) => setClinicName(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-gray-900 dark:text-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm"
-                />
-            </div>
 
-            {/* Operating Hours + Slot Duration */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
-                    <div className="flex items-center gap-4 mb-4">
-                        <div className="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                            <Clock className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-                                {t('settings_clinic_hours' as any)}
-                            </h3>
-                        </div>
-                    </div>
-                    <input
-                        type="text"
-                        value={clinicHours}
-                        onChange={(e) => setClinicHours(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-gray-900 dark:text-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm"
-                    />
-                </div>
-
-                <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
-                    <div className="flex items-center gap-4 mb-4">
-                        <div className="w-11 h-11 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                            <Calendar className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-                                {t('settings_slot_duration' as any)}
-                            </h3>
-                        </div>
-                    </div>
-                    <select
-                        value={slotDuration}
-                        onChange={(e) => setSlotDuration(Number(e.target.value))}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
-                    >
-                        {[15, 20, 30, 45, 60].map((m) => (
-                            <option key={m} value={m}>
-                                {m} {t('settings_minutes' as any)}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            </div>
-
-            {/* Timezone */}
-            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-                            <Globe className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                        </div>
-                        <div>
-                            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-                                {t('settings_clinic_timezone' as any)}
-                            </h3>
-                        </div>
-                    </div>
-                    <span className="text-sm font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-4 py-2 rounded-xl">
-                        Asia/Baghdad (GMT+3)
-                    </span>
-                </div>
-            </div>
-        </div>
-    );
 
     // ═══════════════════════════════════════════════════════════════════════
     // Main render
@@ -662,7 +575,6 @@ const SettingsPage = () => {
                     {activeTab === 'preferences' && renderPreferences()}
                     {activeTab === 'notifications' && renderNotifications()}
                     {activeTab === 'security' && renderSecurity()}
-                    {activeTab === 'clinic' && renderClinic()}
 
                     {/* Save Button */}
                     <div className="mt-6 flex items-center justify-end gap-3">

@@ -10,6 +10,8 @@ import DashboardLayout from './layouts/DashboardLayout';
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import QRApprovePage from './pages/auth/QRApprovePage';
 
 // Dashboard Pages
 import DashboardPage from './pages/dashboard/DashboardPage';
@@ -19,6 +21,7 @@ import PrescriptionsPage from './pages/dashboard/PrescriptionsPage';
 import LabResultsPage from './pages/dashboard/LabResultsPage';
 import ReportsPage from './pages/dashboard/ReportsPage';
 import SettingsPage from './pages/dashboard/SettingsPage';
+import StaffManagementPage from './pages/dashboard/StaffManagementPage';
 
 import ProfilePage from './pages/dashboard/ProfilePage';
 
@@ -30,11 +33,14 @@ function App() {
             <LanguageProvider>
                 <BrowserRouter>
                     <Routes>
-                        {/* Public Routes - Auth Layout */}
                         <Route element={<AuthLayout />}>
                             <Route path="/login" element={<LoginPage />} />
                             <Route path="/register" element={<RegisterPage />} />
+                            <Route path="/reset-password/:uid/:token" element={<ResetPasswordPage />} />
                         </Route>
+
+                        {/* QR Approve Route (public but requires auth token) */}
+                        <Route path="/qr-approve/:token" element={<QRApprovePage />} />
 
                         {/* Protected Routes - Dashboard Layout */}
                         <Route
@@ -52,6 +58,7 @@ function App() {
                             <Route path="/lab-results" element={<LabResultsPage />} />
                             <Route path="/reports" element={<ReportsPage />} />
                             <Route path="/settings" element={<SettingsPage />} />
+                            <Route path="/staff" element={<StaffManagementPage />} />
                         </Route>
 
                         {/* Fallback */}

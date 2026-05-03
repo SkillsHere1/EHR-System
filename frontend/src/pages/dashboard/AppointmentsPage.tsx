@@ -19,20 +19,18 @@ import {
     CheckCircle2,
     AlertCircle,
     Stethoscope,
-    UserPlus,
     Trash2,
 } from 'lucide-react';
 import {
     appointmentsAPI,
     STATUS_CONFIG,
-    APPOINTMENT_TYPE_LABELS,
     type Appointment,
     type AppointmentStatus,
-    type AppointmentType,
-    type CreateAppointmentRequest,
     type Provider,
 } from '../../api/appointments';
 import NewAppointmentModal from '../../components/appointments/NewAppointmentModal';
+import MedicalRecordsDrawer from '../../components/patients/MedicalRecordsDrawer';
+import { tAppointmentType } from '../../utils/medicalTranslations';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -88,6 +86,7 @@ interface AppointmentCardProps {
 }
 
 const AppointmentCard = ({ appointment, onClick, compact }: AppointmentCardProps) => {
+    const { lang } = useLanguage();
     const statusCfg = STATUS_CONFIG[appointment.status];
 
     if (compact) {
@@ -137,7 +136,7 @@ const AppointmentCard = ({ appointment, onClick, compact }: AppointmentCardProps
                     {/* Type badge */}
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 mb-2">
                         <Stethoscope className="w-3.5 h-3.5 text-cyan-500" />
-                        <span>{APPOINTMENT_TYPE_LABELS[appointment.type]}</span>
+                        <span>{tAppointmentType(appointment.type, lang)}</span>
                     </div>
 
                     {/* Provider */}
@@ -167,15 +166,16 @@ interface DetailPanelProps {
     onStatusChange: (id: number, status: AppointmentStatus) => void;
     onGenerateLabOrder: (id: number) => void;
     onDelete: (id: number) => void;
+    onViewChart: (id: number, name: string) => void;
+    onEdit: (appointment: Appointment) => void;
 }
 
-const DetailPanel = ({ appointment, onClose, onStatusChange, onGenerateLabOrder, onDelete }: DetailPanelProps) => {
+const DetailPanel = ({ appointment, onClose, onStatusChange, onGenerateLabOrder, onDelete, onViewChart, onEdit }: DetailPanelProps) => {
     const { lang } = useLanguage();
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     if (!appointment) return null;
 
-    const statusCfg = STATUS_CONFIG[appointment.status];
     const isLabRelated = ['blood_draw', 'lab_test'].includes(appointment.type);
 
     return (
@@ -238,7 +238,7 @@ const DetailPanel = ({ appointment, onClose, onStatusChange, onGenerateLabOrder,
                         <InfoRow
                             icon={<Stethoscope className="w-4 h-4" />}
                             label={lang === 'ar' ? 'النوع' : 'Type'}
-                            value={APPOINTMENT_TYPE_LABELS[appointment.type]}
+                            value={tAppointmentType(appointment.type, lang)}
                         />
                         <InfoRow
                             icon={<User className="w-4 h-4" />}
@@ -267,10 +267,7 @@ const DetailPanel = ({ appointment, onClose, onStatusChange, onGenerateLabOrder,
 
                         {/* View Patient Chart */}
                         <button
-                            onClick={() => {
-                                // TODO: Navigate to patient chart: /patients/{appointment.patient_id}
-                                alert(`Navigate to patient chart for ID: ${appointment.patient_id}`);
-                            }}
+                            onClick={() => onViewChart(appointment.patient_id, appointment.patient_name)}
                             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gray-50 dark:bg-[#243047] hover:bg-gray-100 dark:hover:bg-[#2A3A5C] text-gray-700 dark:text-gray-300 transition-colors text-sm font-medium"
                         >
                             <FileText className="w-4 h-4 text-blue-500" />
@@ -279,10 +276,7 @@ const DetailPanel = ({ appointment, onClose, onStatusChange, onGenerateLabOrder,
 
                         {/* Edit */}
                         <button
-                            onClick={() => {
-                                // TODO: Open edit modal with appointment data
-                                alert(`Edit appointment #${appointment.id}`);
-                            }}
+                            onClick={() => onEdit(appointment)}
                             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gray-50 dark:bg-[#243047] hover:bg-gray-100 dark:hover:bg-[#2A3A5C] text-gray-700 dark:text-gray-300 transition-colors text-sm font-medium"
                         >
                             <Edit className="w-4 h-4 text-amber-500" />
@@ -426,6 +420,8 @@ const AppointmentsPage = () => {
     const [calendarMonth, setCalendarMonth] = useState(new Date().getMonth());
     const [calendarYear, setCalendarYear] = useState(new Date().getFullYear());
     const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+    const [editTarget, setEditTarget] = useState<Appointment | null>(null);
+    const [chartPatient, setChartPatient] = useState<{ id: number; name: string } | null>(null);
     const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -472,7 +468,7 @@ const AppointmentsPage = () => {
     };
 
     // ── Lab order handler (placeholder) ──
-    const handleGenerateLabOrder = async (id: number) => {
+    const handleGenerateLabOrder = async (_id: number) => {
         showToast('Lab order feature coming soon');
     };
 
@@ -671,7 +667,7 @@ const AppointmentsPage = () => {
 
                     {/* New Appointment Button */}
                     <button
-                        onClick={() => setIsNewModalOpen(true)}
+                        onClick={() => { setEditTarget(null); setIsNewModalOpen(true); }}
                         className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl shadow-lg shadow-cyan-500/30 hover:shadow-xl hover:from-cyan-500 hover:to-blue-500 transition-all duration-300 font-medium"
                     >
                         <Plus className="w-5 h-5" />
@@ -800,7 +796,7 @@ const AppointmentsPage = () => {
                                     : 'No appointments match your current filters. Try adjusting the filters or create a new one.'}
                             </p>
                             <button
-                                onClick={() => setIsNewModalOpen(true)}
+                                onClick={() => { setEditTarget(null); setIsNewModalOpen(true); }}
                                 className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl shadow-lg shadow-cyan-500/30 hover:shadow-xl font-medium transition-all"
                             >
                                 <Plus className="w-4 h-4" />
@@ -956,18 +952,37 @@ const AppointmentsPage = () => {
             )}
 
             {/* ── Modals & Panels ── */}
-            <NewAppointmentModal
-                isOpen={isNewModalOpen}
-                onClose={() => setIsNewModalOpen(false)}
-                onCreated={fetchAppointments}
-            />
-
             <DetailPanel
                 appointment={selectedAppointment}
                 onClose={() => setSelectedAppointment(null)}
                 onStatusChange={handleStatusChange}
                 onGenerateLabOrder={handleGenerateLabOrder}
                 onDelete={handleDelete}
+                onViewChart={(id, name) => {
+                    setChartPatient({ id, name });
+                    setSelectedAppointment(null);
+                }}
+                onEdit={(appointment) => {
+                    setEditTarget(appointment);
+                    setIsNewModalOpen(true);
+                    setSelectedAppointment(null);
+                }}
+            />
+
+            <NewAppointmentModal
+                isOpen={isNewModalOpen}
+                onClose={() => { setIsNewModalOpen(false); setEditTarget(null); }}
+                onCreated={() => { fetchAppointments(); setEditTarget(null); }}
+                defaultDate={view === 'agenda' ? fmt(selectedDate) : undefined}
+                editTarget={editTarget}
+            />
+
+            {/* Visit Notes Drawer */}
+            <MedicalRecordsDrawer
+                patientId={chartPatient?.id ?? 0}
+                patientName={chartPatient?.name ?? ''}
+                isOpen={!!chartPatient}
+                onClose={() => setChartPatient(null)}
             />
         </div>
     );

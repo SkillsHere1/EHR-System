@@ -17,6 +17,7 @@ class Report(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     physician = models.CharField(max_length=255, blank=True, default='Lab Technician')
     file_size = models.CharField(max_length=50, blank=True, default='—')
+    attached_file = models.FileField(upload_to='reports_files/', blank=True, null=True)
     notes = models.TextField(blank=True, default='')
     date = models.DateField()
     created_at = models.DateTimeField(auto_now_add=True)

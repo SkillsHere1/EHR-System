@@ -11,6 +11,7 @@ export interface ReportItem {
     status: 'finalized' | 'pending' | 'in-review';
     physician: string;
     file_size: string;
+    attached_file: string | null;
     notes: string;
     date: string;
     created_at: string;
@@ -40,7 +41,7 @@ export const reportsAPI = {
         return response.data;
     },
 
-    create: async (data: CreateReportRequest): Promise<ReportItem> => {
+    create: async (data: CreateReportRequest | FormData): Promise<ReportItem> => {
         const response = await apiClient.post('/reports/', data);
         return response.data;
     },

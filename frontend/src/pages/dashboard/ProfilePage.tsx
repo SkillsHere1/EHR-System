@@ -10,7 +10,10 @@ const profileSchema = z.object({
     first_name: z.string().min(1, 'required'),
     last_name: z.string().min(1, 'required'),
     email: z.string().email('invalid_email'),
-    phone_number: z.string().optional(),
+    phone_number: z.string().optional().refine(val => {
+        if (!val) return true;
+        return /^\+9647\d{9}$/.test(val);
+    }, 'invalid_phone'),
     avatar: z.any().optional(),
 });
 
@@ -266,10 +269,41 @@ const ProfilePage = () => {
                                         </div>
                                         <input
                                             type="tel"
+                                            placeholder="+9647XXXXXXXX"
                                             {...register('phone_number')}
+                                            onChange={(e) => {
+                                                let val = e.target.value.replace(/[^\d+]/g, '');
+                                                
+                                                if (val === '0' || val === '07') {
+                                                    val = '+9647';
+                                                } else if (val.startsWith('07')) {
+                                                    val = '+9647' + val.slice(2);
+                                                } else if (val === '7') {
+                                                    val = '+9647';
+                                                } else if (val.startsWith('7')) {
+                                                    val = '+9647' + val.slice(1);
+                                                } else if (val.startsWith('964')) {
+                                                    val = '+' + val;
+                                                } else if (val.length > 0 && !val.startsWith('+964')) {
+                                                    if (!val.startsWith('+')) val = '+' + val;
+                                                }
+
+                                                // If it starts with +964, limit total length to 14 (+964 + 10 digits)
+                                                if (val.startsWith('+964')) {
+                                                    val = val.slice(0, 14);
+                                                }
+
+                                                e.target.value = val;
+                                                setValue('phone_number', val, { shouldValidate: true });
+                                            }}
                                             className="w-full pl-4 pr-10 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 text-gray-900 dark:text-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 focus:bg-white dark:focus:bg-gray-800 transition-all duration-300 rtl:pl-10 rtl:pr-4"
                                         />
                                     </div>
+                                    {errors.phone_number && (
+                                        <p className="mt-1 text-xs text-red-500">
+                                            {lang === 'ar' ? 'يجب أن يبدأ الرقم بـ +9647 ويليه 9 أرقام' : 'Phone must start with +9647 followed by 9 digits'}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 

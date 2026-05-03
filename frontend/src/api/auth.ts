@@ -30,6 +30,19 @@ export interface AuthResponse {
     };
 }
 
+export interface QRSessionResponse {
+    token: string;
+    expires_at: string;
+}
+
+export interface QRStatusResponse {
+    status: 'PENDING' | 'APPROVED' | 'EXPIRED';
+    access?: string;
+    refresh?: string;
+    user?: AuthResponse['user'];
+    message?: string;
+}
+
 export const authAPI = {
     login: async (data: LoginRequest): Promise<AuthResponse> => {
         const response = await apiClient.post('/auth/login/', data);
@@ -57,4 +70,37 @@ export const authAPI = {
         const response = await apiClient.get('/auth/profile/');
         return response.data;
     },
+
+    googleLogin: async (access_token: string): Promise<AuthResponse> => {
+        const response = await apiClient.post('/auth/login/google/', { access_token });
+        return response.data;
+    },
+
+    // QR Code Authentication
+    generateQRSession: async (): Promise<QRSessionResponse> => {
+        const response = await apiClient.post('/auth/qr/generate/');
+        return response.data;
+    },
+
+    checkQRStatus: async (token: string): Promise<QRStatusResponse> => {
+        const response = await apiClient.get(`/auth/qr/status/${token}/`);
+        return response.data;
+    },
+
+    approveQRLogin: async (token: string): Promise<any> => {
+        const response = await apiClient.post(`/auth/qr/approve/${token}/`);
+        return response.data;
+    },
+
+    // Password Reset
+    requestPasswordReset: async (email: string) => {
+        const response = await apiClient.post('/auth/password-reset/', { email });
+        return response.data;
+    },
+
+    confirmPasswordReset: async (uidb64: string, token: string, password: string) => {
+        const response = await apiClient.post(`/auth/password-reset/${uidb64}/${token}/`, { password });
+        return response.data;
+    },
 };
+

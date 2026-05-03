@@ -41,7 +41,7 @@ export const prescriptionsAPI = {
         return response.data;
     },
 
-    update: async (id: number, data: Partial<CreatePrescriptionRequest>): Promise<PrescriptionItem> => {
+    update: async (id: number, data: Partial<CreatePrescriptionRequest> & { status?: string }): Promise<PrescriptionItem> => {
         const response = await apiClient.patch(`/prescriptions/prescriptions/${id}/`, data);
         return response.data;
     },

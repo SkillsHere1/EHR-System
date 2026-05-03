@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Pill, Plus, Search, X, User, Loader2 } from 'lucide-react';
+import { Pill, Plus, X, User, Loader2 } from 'lucide-react';
 import { patientsAPI, type PatientListItem } from '../../api/patients';
 
 interface AddPrescriptionModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: (prescription?: any) => void;
+    editTarget?: any;
 }
 
-const AddPrescriptionModal = ({ isOpen, onClose, onSuccess }: AddPrescriptionModalProps) => {
+const AddPrescriptionModal = ({ isOpen, onClose, onSuccess, editTarget }: AddPrescriptionModalProps) => {
     const { lang } = useLanguage();
     const isAr = lang === 'ar';
 
@@ -19,14 +20,27 @@ const AddPrescriptionModal = ({ isOpen, onClose, onSuccess }: AddPrescriptionMod
     const [patientSearching, setPatientSearching] = useState(false);
     const [selectedPatient, setSelectedPatient] = useState<PatientListItem | null>(null);
 
-    // Reset on close
+    // Reset or populate on open
     useEffect(() => {
-        if (!isOpen) {
-            setAddForm({ patientSearch: '', medication: '', dosage: '', frequency: '', instructions: '' });
-            setSelectedPatient(null);
+        if (isOpen) {
+            if (editTarget) {
+                setAddForm({
+                    patientSearch: editTarget.patientName || '',
+                    medication: editTarget.medication || '',
+                    dosage: editTarget.dosage || '',
+                    frequency: editTarget.frequency && editTarget.frequency !== 'As directed' ? editTarget.frequency : '',
+                    instructions: editTarget.instructions || ''
+                });
+                if (editTarget.patientId) {
+                    setSelectedPatient({ id: editTarget.patientId, full_name: editTarget.patientName, national_id: '' } as PatientListItem);
+                }
+            } else {
+                setAddForm({ patientSearch: '', medication: '', dosage: '', frequency: '', instructions: '' });
+                setSelectedPatient(null);
+            }
             setPatientResults([]);
         }
-    }, [isOpen]);
+    }, [isOpen, editTarget]);
 
     let searchTimeout: ReturnType<typeof setTimeout> | null = null;
     const handlePatientSearch = (value: string) => {
@@ -54,13 +68,24 @@ const AddPrescriptionModal = ({ isOpen, onClose, onSuccess }: AddPrescriptionMod
 
         try {
             const { prescriptionsAPI } = await import('../../api/prescriptions');
-            const result = await prescriptionsAPI.create({
-                patient: selectedPatient.id,
-                medication_name: addForm.medication,
-                dosage: addForm.dosage,
-                frequency: addForm.frequency || undefined,
-                instructions: addForm.instructions || undefined,
-            });
+            let result;
+            if (editTarget) {
+                result = await prescriptionsAPI.update(editTarget.id, {
+                    patient: selectedPatient.id,
+                    medication_name: addForm.medication,
+                    dosage: addForm.dosage,
+                    frequency: addForm.frequency || undefined,
+                    instructions: addForm.instructions || undefined,
+                });
+            } else {
+                result = await prescriptionsAPI.create({
+                    patient: selectedPatient.id,
+                    medication_name: addForm.medication,
+                    dosage: addForm.dosage,
+                    frequency: addForm.frequency || undefined,
+                    instructions: addForm.instructions || undefined,
+                });
+            }
             setAddLoading(false);
             onSuccess(result);
             onClose();
@@ -87,7 +112,7 @@ const AddPrescriptionModal = ({ isOpen, onClose, onSuccess }: AddPrescriptionMod
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-[#2A3A5C]/50">
                     <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
                         <Pill className="w-5 h-5 text-cyan-400" />
-                        {isAr ? 'وصفة طبية جديدة' : 'New Prescription'}
+                        {editTarget ? (isAr ? 'تعديل الوصفة' : 'Edit Prescription') : (isAr ? 'وصفة طبية جديدة' : 'New Prescription')}
                     </h2>
                     <button onClick={onClose} className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2A3A5C] transition-colors">
                         <X className="w-5 h-5" />
@@ -165,7 +190,7 @@ const AddPrescriptionModal = ({ isOpen, onClose, onSuccess }: AddPrescriptionMod
                                    bg-gradient-to-r from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/20
                                    hover:shadow-cyan-500/30 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
                         {addLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                        {isAr ? 'إضافة الوصفة' : 'Submit Prescription'}
+                        {editTarget ? (isAr ? 'حفظ التعديلات' : 'Save Changes') : (isAr ? 'إضافة الوصفة' : 'Submit Prescription')}
                     </button>
                     <button onClick={onClose}
                         className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-medium">

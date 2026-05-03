@@ -75,12 +75,13 @@ export const translations = {
         sidebar_prescriptions: "Prescriptions",
         sidebar_lab_results: "Lab Results",
         sidebar_reports: "Reports",
+        sidebar_staff: "Staff",
         sidebar_settings: "Settings",
         sidebar_logout: "Logout",
 
         // Stats
         total_patients: "Total Patients",
-        today_appointments: "Today's Appointments",
+        total_appointments: "Total Appointments",
         pending_prescriptions: "Pending Prescriptions",
         lab_results_ready: "Lab Results Ready",
 
@@ -160,6 +161,22 @@ export const translations = {
         notif_ago_min: "min ago",
         notif_ago_hr: "hr ago",
         notif_ago_hrs: "hrs ago",
+
+        // QR Login
+        qr_tab_credentials: "Credentials",
+        qr_tab_qrcode: "QR Code",
+        qr_login_title: "Scan to Sign In",
+        qr_login_subtitle: "Use the EHR mobile app or scan from an authenticated session to approve this login.",
+        qr_refreshing_in: "Refreshing in",
+        qr_seconds: "s",
+        qr_generating: "Generating secure QR code...",
+        qr_scan_instruction: "Point your device camera at the QR code",
+        qr_approved: "Login approved! Redirecting...",
+        qr_expired: "QR code expired. Generating a new one...",
+        qr_how_it_works: "How it works",
+        qr_step_1: "Open the EHR app on your phone",
+        qr_step_2: "Tap the scan icon on your dashboard",
+        qr_step_3: "Point your camera at this QR code",
 
         // Common
         search: "Search",
@@ -249,12 +266,13 @@ export const translations = {
         sidebar_prescriptions: "الوصفات الطبية",
         sidebar_lab_results: "نتائج المختبر",
         sidebar_reports: "التقارير",
+        sidebar_staff: "الموظفين",
         sidebar_settings: "الإعدادات",
         sidebar_logout: "تسجيل الخروج",
 
         // Stats
         total_patients: "إجمالي المرضى",
-        today_appointments: "مواعيد اليوم",
+        total_appointments: "إجمالي المواعيد",
         pending_prescriptions: "الوصفات المعلقة",
         lab_results_ready: "نتائج المختبر الجاهزة",
 
@@ -334,6 +352,22 @@ export const translations = {
         notif_ago_min: "دقيقة مضت",
         notif_ago_hr: "ساعة مضت",
         notif_ago_hrs: "ساعات مضت",
+
+        // QR Login
+        qr_tab_credentials: "بيانات الدخول",
+        qr_tab_qrcode: "رمز QR",
+        qr_login_title: "امسح للدخول",
+        qr_login_subtitle: "استخدم تطبيق السجلات الصحية على هاتفك أو امسح من جلسة مسجلة للموافقة على هذا الدخول.",
+        qr_refreshing_in: "تحديث خلال",
+        qr_seconds: "ث",
+        qr_generating: "جاري إنشاء رمز QR آمن...",
+        qr_scan_instruction: "وجّه كاميرا جهازك نحو رمز QR",
+        qr_approved: "تمت الموافقة! جاري التحويل...",
+        qr_expired: "انتهت صلاحية رمز QR. جاري إنشاء رمز جديد...",
+        qr_how_it_works: "كيف يعمل",
+        qr_step_1: "افتح تطبيق السجلات الصحية على هاتفك",
+        qr_step_2: "انقر على أيقونة المسح في لوحة التحكم",
+        qr_step_3: "وجّه الكاميرا نحو رمز QR هذا",
 
         // Common
         search: "بحث",

@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure--yi8k9x5d6!3=*uoeb2rfr7-*ut=8__=pbttwtj^*%h%1@s-^&
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -160,3 +160,7 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
 }
+
+# Email Settings (Console backend – prints to terminal)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'Iraq National EHR <noreply@ehr.gov.iq>'

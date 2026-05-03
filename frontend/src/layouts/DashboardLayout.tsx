@@ -23,6 +23,7 @@ import {
     Search,
     ChevronDown,
     Activity,
+    Shield,
 } from 'lucide-react';
 
 const navItems = [
@@ -32,6 +33,10 @@ const navItems = [
     { path: '/prescriptions', icon: FileText, labelKey: 'sidebar_prescriptions' },
     { path: '/lab-results', icon: FlaskConical, labelKey: 'sidebar_lab_results' },
     { path: '/reports', icon: BarChart3, labelKey: 'sidebar_reports' },
+];
+
+const adminNavItems = [
+    { path: '/staff', icon: Shield, labelKey: 'sidebar_staff' },
 ];
 
 const DashboardLayout = () => {
@@ -118,7 +123,7 @@ const DashboardLayout = () => {
 
                 {/* Navigation */}
                 <nav className="p-4 space-y-1 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 200px)' }}>
-                    {navItems.map((item) => {
+                    {[...navItems, ...(currentUser?.role === 'ADMIN' ? adminNavItems : [])].map((item) => {
                         const Icon = item.icon;
                         const active = isActive(item.path);
                         return (

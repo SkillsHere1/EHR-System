@@ -3,7 +3,7 @@ import type { PatientListItem } from './patients';
 
 export interface DashboardStats {
     total_patients: number;
-    today_appointments: number;
+    total_appointments: number;
     pending_prescriptions: number;
     lab_results_ready: number;
 }

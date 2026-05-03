@@ -1,4 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
     FileText, Plus, Search, Eye, Download, Trash2, Loader2,
@@ -8,6 +10,7 @@ import {
 } from 'lucide-react';
 import { reportsAPI } from '../../api/reports';
 import { patientsAPI, type PatientListItem } from '../../api/patients';
+import { tMed } from '../../utils/medicalTranslations';
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -22,6 +25,7 @@ interface ReportRow {
     status: 'finalized' | 'pending' | 'in-review';
     fileSize: string;
     physician: string;
+    attachedFile: string | null;
     notes: string;
 }
 
@@ -68,7 +72,7 @@ const ReportsPage = () => {
     const [typeFilter, setTypeFilter]       = useState('All Types');
     const [sortKey, setSortKey]             = useState<SortKey>('date');
     const [sortDir, setSortDir]             = useState<SortDir>('desc');
-    const [pageLoading, setPageLoading]     = useState(true);
+    const [, setPageLoading]     = useState(true);
 
     /* ── Fetch reports from API ─────────────────────────────── */
     const fetchReports = async () => {
@@ -84,6 +88,7 @@ const ReportsPage = () => {
                 date: r.date,
                 status: r.status,
                 fileSize: r.file_size,
+                attachedFile: r.attached_file,
                 physician: r.physician,
                 notes: r.notes,
             }));
@@ -204,26 +209,78 @@ const ReportsPage = () => {
         setShowAddDrawer(true);
     };
 
-    /* ── submit add ─────────────────────────────────────────────── */
     const handleAddSubmit = async () => {
         if (!selectedPatient || !addForm.testCategory.trim()) return;
         setAddLoading(true);
         try {
-            await reportsAPI.create({
-                patient: selectedPatient.id,
-                report_type: addForm.testCategory,
-                notes: addForm.notes || 'New report submitted.',
-                date: new Date().toISOString().slice(0, 10),
-                file_size: uploadedFile ? `${(uploadedFile.size / 1024).toFixed(0)} KB` : '—',
-                physician: 'Lab Technician',
-                status: 'pending',
-            });
+            const formData = new FormData();
+            formData.append('patient', selectedPatient.id.toString());
+            formData.append('report_type', addForm.testCategory);
+            formData.append('notes', addForm.notes || 'New report submitted.');
+            formData.append('date', new Date().toISOString().slice(0, 10));
+            formData.append('file_size', uploadedFile ? `${(uploadedFile.size / 1024).toFixed(0)} KB` : '—');
+            formData.append('physician', 'Lab Technician');
+            formData.append('status', 'pending');
+            if (uploadedFile) {
+                formData.append('attached_file', uploadedFile);
+            }
+
+            await reportsAPI.create(formData as any);
             setShowAddDrawer(false);
             await fetchReports();
         } catch (error) {
             console.error('Failed to create report:', error);
         } finally {
             setAddLoading(false);
+        }
+    };
+
+    /* ── download ──────────────────────────────────────────────── */
+    const handleDownloadReport = (row: ReportRow) => {
+        const doc = new jsPDF();
+        
+        doc.setFontSize(22);
+        doc.setTextColor(14, 165, 233);
+        doc.text('Medical Report', 20, 20);
+        
+        doc.setFontSize(10);
+        doc.setTextColor(100, 100, 100);
+        doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 28);
+        
+        doc.setDrawColor(220, 220, 220);
+        doc.line(20, 32, 190, 32);
+        
+        autoTable(doc, {
+            startY: 40,
+            head: [['Field', 'Value']],
+            body: [
+                ['Report ID', row.reportId],
+                ['Patient Name', row.patientName],
+                ['Report Type', tMed(row.reportType, lang)],
+                ['Date', fmtDate(row.date)],
+                ['Status', statusConfig[row.status].label],
+                ['Physician', row.physician],
+                ['File Size', row.fileSize],
+                ['Notes', row.notes || 'None'],
+            ],
+            theme: 'striped',
+            headStyles: { fillColor: [14, 165, 233] },
+            margin: { left: 20 },
+            columnStyles: { 0: { cellWidth: 40, fontStyle: 'bold' } }
+        });
+        
+        doc.save(`${row.reportId}_Report.pdf`);
+
+        if (row.attachedFile) {
+            const a = document.createElement('a');
+            a.href = row.attachedFile;
+            const urlParts = row.attachedFile.split('/');
+            const fileName = urlParts[urlParts.length - 1];
+            a.download = fileName;
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
         }
     };
 
@@ -348,7 +405,7 @@ const ReportsPage = () => {
                         <select id="filter-report-type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}
                             className="pl-10 pr-8 py-2.5 rounded-xl bg-white dark:bg-[#141B2D] border border-gray-200 dark:border-[#2A3A5C] text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 transition-all appearance-none min-w-[200px] cursor-pointer">
                             {REPORT_TYPES.map(t => (
-                                <option key={t} value={t} className="bg-white dark:bg-[#141B2D] text-gray-900 dark:text-white">{t}</option>
+                                <option key={t} value={t} className="bg-white dark:bg-[#141B2D] text-gray-900 dark:text-white">{t === 'All Types' && isAr ? 'جميع الأنواع' : tMed(t, lang)}</option>
                             ))}
                         </select>
                         <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500 pointer-events-none" />
@@ -417,7 +474,7 @@ const ReportsPage = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
                                                 <FileText className="w-3.5 h-3.5 text-cyan-400/50 shrink-0" />
-                                                <span className="text-gray-800 dark:text-gray-200 text-sm">{row.reportType}</span>
+                                                <span className="text-gray-800 dark:text-gray-200 text-sm">{tMed(row.reportType, lang)}</span>
                                             </div>
                                         </td>
 
@@ -448,6 +505,7 @@ const ReportsPage = () => {
                                                 </button>
                                                 {/* Download */}
                                                 <button
+                                                    onClick={() => handleDownloadReport(row)}
                                                     className="p-2 rounded-lg text-gray-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"
                                                     title={isAr ? 'تحميل' : 'Download'}>
                                                     <Download className="w-4 h-4" />
@@ -488,12 +546,12 @@ const ReportsPage = () => {
                             {[
                                 { label: isAr ? 'معرّف التقرير' : 'Report ID',   value: viewTarget.reportId },
                                 { label: isAr ? 'المريض'       : 'Patient',      value: viewTarget.patientName },
-                                { label: isAr ? 'نوع التقرير'  : 'Report Type',  value: viewTarget.reportType },
+                                { label: isAr ? 'نوع التقرير'  : 'Report Type',  value: tMed(viewTarget.reportType, lang) },
                                 { label: isAr ? 'التاريخ'      : 'Date',         value: fmtDate(viewTarget.date) },
                                 { label: isAr ? 'الحالة'       : 'Status',       value: statusConfig[viewTarget.status].label },
                                 { label: isAr ? 'الطبيب'       : 'Physician',    value: viewTarget.physician },
                                 { label: isAr ? 'حجم الملف'    : 'File Size',    value: viewTarget.fileSize },
-                                { label: isAr ? 'ملاحظات'      : 'Notes',        value: viewTarget.notes || '—' },
+                                { label: isAr ? 'ملاحظات'      : 'Notes',        value: tMed(viewTarget.notes, lang) || '—' },
                             ].map((item, i) => (
                                 <div key={i} className="flex justify-between items-start">
                                     <span className="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-medium min-w-[100px]">{item.label}</span>
@@ -503,6 +561,7 @@ const ReportsPage = () => {
                         </div>
                         <div className="flex gap-3 px-6 py-4 border-t border-gray-200 dark:border-[#2A3A5C]/50">
                             <button
+                                onClick={() => handleDownloadReport(viewTarget)}
                                 className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-white
                                            bg-gradient-to-r from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/30 transition-all">
                                 <Download className="w-4 h-4" />
@@ -542,12 +601,69 @@ const ReportsPage = () => {
 
                         {/* form */}
                         <div className="p-6 space-y-5 overflow-y-auto flex-1">
-                            {/* Patient ID */}
-                            <div>
-                                <label className={labelCls}>{isAr ? 'معرّف المريض' : 'Patient ID / Name'} *</label>
-                                <input id="add-patient-id" value={addForm.patientId}
-                                    onChange={e => setAddForm(f => ({ ...f, patientId: e.target.value }))}
-                                    className={inputCls} placeholder={isAr ? 'أدخل اسم أو رقم المريض' : 'e.g. Ahmed Al-Rashid or PAT-001'} />
+                            {/* Patient Search */}
+                            <div className="relative">
+                                <label className={labelCls}>{isAr ? 'المريض' : 'Patient'} *</label>
+                                {selectedPatient ? (
+                                    <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white text-[10px] font-bold">
+                                                {selectedPatient.full_name.charAt(0)}
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-medium text-gray-900 dark:text-white">{selectedPatient.full_name}</p>
+                                                <p className="text-xs text-gray-400 dark:text-gray-500">{selectedPatient.national_id}</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" onClick={() => { setSelectedPatient(null); setPatientSearch(''); }}
+                                            className="p-1 hover:bg-cyan-500/10 rounded-lg transition-colors">
+                                            <X className="w-4 h-4 text-cyan-400" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="relative">
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                            <input id="add-patient-search" value={patientSearch}
+                                                onChange={e => handlePatientSearch(e.target.value)}
+                                                className={`${inputCls} pl-10`}
+                                                placeholder={isAr ? 'ابحث بالاسم أو الرقم الوطني…' : 'Search by name or national ID…'} />
+                                        </div>
+                                        {patientSearching && (
+                                            <p className="mt-1 text-xs text-gray-400 flex items-center gap-1">
+                                                <Loader2 className="w-3 h-3 animate-spin" /> {isAr ? 'جاري البحث…' : 'Searching…'}
+                                            </p>
+                                        )}
+                                        {patientResults.length > 0 && (
+                                            <ul className="mt-1 bg-white dark:bg-[#141B2D] border border-gray-200 dark:border-[#2A3A5C] rounded-xl max-h-40 overflow-y-auto divide-y divide-gray-200 dark:divide-[#2A3A5C]/30 shadow-xl">
+                                                {patientResults.map(p => (
+                                                    <li key={p.id}>
+                                                        <button type="button"
+                                                            onClick={() => {
+                                                                setSelectedPatient(p);
+                                                                setPatientSearch(p.full_name);
+                                                                setPatientResults([]);
+                                                            }}
+                                                            className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-[#243047] transition-colors">
+                                                            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                                                                {p.full_name.charAt(0)}
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm font-medium text-gray-900 dark:text-white">{p.full_name}</p>
+                                                                <p className="text-xs text-gray-400">{p.national_id}</p>
+                                                            </div>
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        {patientSearch.length >= 2 && !patientSearching && patientResults.length === 0 && (
+                                            <p className="mt-1 text-xs text-gray-400 text-center py-2">
+                                                {isAr ? 'لا توجد نتائج' : 'No patients found'}
+                                            </p>
+                                        )}
+                                    </>
+                                )}
                             </div>
 
                             {/* Test Category */}
@@ -636,7 +752,7 @@ const ReportsPage = () => {
                         {/* actions */}
                         <div className="flex items-center gap-4 px-6 py-4 border-t border-gray-200 dark:border-[#2A3A5C]/50 bg-white dark:bg-[#1A2235]">
                             <button id="submit-report-btn" onClick={handleAddSubmit}
-                                disabled={addLoading || !addForm.patientId.trim() || !addForm.testCategory.trim()}
+                                disabled={addLoading || !selectedPatient || !addForm.testCategory.trim()}
                                 className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-medium text-sm text-white
                                            bg-gradient-to-r from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/20
                                            hover:shadow-cyan-500/30 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
@@ -680,7 +796,7 @@ const ReportsPage = () => {
                             <div className="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-[#141B2D] border border-gray-200 dark:border-[#2A3A5C] mb-6 text-left">
                                 <FileText className="w-5 h-5 text-cyan-400 shrink-0" />
                                 <div>
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white">{deleteTarget.reportId} — {deleteTarget.reportType}</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-white">{deleteTarget.reportId} — {tMed(deleteTarget.reportType, lang)}</p>
                                     <p className="text-xs text-gray-400 dark:text-gray-500">{deleteTarget.patientName} · {fmtDate(deleteTarget.date)}</p>
                                 </div>
                             </div>
