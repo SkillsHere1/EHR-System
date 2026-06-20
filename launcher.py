@@ -1,10 +1,12 @@
 """
 EHR System Launcher
 Starts both the Django backend and Vite frontend with a single click.
+Works on Windows, macOS, and Linux.
 """
 import subprocess
 import sys
 import os
+import platform
 import signal
 import time
 import shutil
@@ -13,7 +15,14 @@ import shutil
 BASE_DIR = os.path.dirname(os.path.abspath(sys.argv[0]))
 BACKEND_DIR = os.path.join(BASE_DIR, "backend")
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
-VENV_PYTHON = os.path.join(BACKEND_DIR, "venv", "Scripts", "python.exe")
+
+# ── Platform-aware venv python path ──────────────────────────────────────
+IS_WINDOWS = platform.system() == "Windows"
+if IS_WINDOWS:
+    VENV_PYTHON = os.path.join(BACKEND_DIR, "venv", "Scripts", "python.exe")
+else:
+    # macOS / Linux
+    VENV_PYTHON = os.path.join(BACKEND_DIR, "venv", "bin", "python")
 
 # ── Pretty console helpers ───────────────────────────────────────────────
 CYAN = "\033[96m"
@@ -24,7 +33,8 @@ BOLD = "\033[1m"
 RESET = "\033[0m"
 
 def banner():
-    os.system("")  # enable ANSI on Windows
+    if IS_WINDOWS:
+        os.system("")  # enable ANSI on Windows
     print(f"""
 {CYAN}{BOLD}╔══════════════════════════════════════════════╗
 ║           EHR System Launcher                ║
@@ -48,7 +58,10 @@ def preflight():
 
     if not os.path.isfile(VENV_PYTHON):
         log(RED, "ERROR", f"Python venv not found: {VENV_PYTHON}")
-        log(YELLOW, "HINT", "Run:  cd backend && python -m venv venv && venv\\Scripts\\pip install -r requirements.txt")
+        if IS_WINDOWS:
+            log(YELLOW, "HINT", "Run:  cd backend && python -m venv venv && venv\\Scripts\\pip install -r requirements.txt")
+        else:
+            log(YELLOW, "HINT", "Run:  cd backend && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt")
         ok = False
 
     npm = shutil.which("npm")
@@ -65,6 +78,7 @@ def preflight():
 def main():
     banner()
     log(GREEN, "INFO", f"Project root: {BASE_DIR}")
+    log(GREEN, "INFO", f"Platform:     {platform.system()} ({platform.machine()})")
     print()
 
     if not preflight():
@@ -81,7 +95,7 @@ def main():
             subprocess.run(
                 ["npm", "install"],
                 cwd=FRONTEND_DIR,
-                shell=True,
+                shell=IS_WINDOWS,  # shell=True only needed on Windows for npm
                 check=True,
             )
             log(GREEN, "DONE", "Frontend dependencies installed.")
@@ -89,10 +103,15 @@ def main():
 
         # ── Start Django backend ─────────────────────────────────────────
         log(CYAN, "BACKEND", "Starting Django server on http://127.0.0.1:8000 ...")
+        backend_kwargs = dict(cwd=BACKEND_DIR)
+        if IS_WINDOWS:
+            backend_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            backend_kwargs["preexec_fn"] = os.setsid
+
         backend_proc = subprocess.Popen(
             [VENV_PYTHON, "manage.py", "runserver", "0.0.0.0:8000"],
-            cwd=BACKEND_DIR,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+            **backend_kwargs,
         )
         processes.append(("Backend", backend_proc))
 
@@ -100,11 +119,16 @@ def main():
 
         # ── Start Vite frontend ──────────────────────────────────────────
         log(CYAN, "FRONTEND", "Starting Vite dev server on http://localhost:5173 ...")
+        frontend_kwargs = dict(cwd=FRONTEND_DIR)
+        if IS_WINDOWS:
+            frontend_kwargs["shell"] = True
+            frontend_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            frontend_kwargs["preexec_fn"] = os.setsid
+
         frontend_proc = subprocess.Popen(
             ["npm", "run", "dev"],
-            cwd=FRONTEND_DIR,
-            shell=True,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+            **frontend_kwargs,
         )
         processes.append(("Frontend", frontend_proc))
 
@@ -135,10 +159,20 @@ def main():
             if proc.poll() is None:
                 log(YELLOW, "STOP", f"Terminating {name} (PID {proc.pid})...")
                 try:
-                    proc.terminate()
+                    if IS_WINDOWS:
+                        proc.terminate()
+                    else:
+                        # On macOS/Linux, kill the entire process group
+                        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
                     proc.wait(timeout=5)
                 except Exception:
-                    proc.kill()
+                    try:
+                        if IS_WINDOWS:
+                            proc.kill()
+                        else:
+                            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                    except Exception:
+                        pass
         log(GREEN, "DONE", "All servers stopped.")
         input("\nPress Enter to exit...")
 

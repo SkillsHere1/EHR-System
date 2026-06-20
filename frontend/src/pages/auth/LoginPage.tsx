@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Eye, EyeOff, Mail, Lock, ArrowRight, ArrowLeft, QrCode, KeyRound, Camera, CheckCircle2, RefreshCw, Shield } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, ArrowRight, ArrowLeft, QrCode, KeyRound, Camera, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { authAPI } from '../../api/auth';
 import { QRCodeSVG } from 'qrcode.react';

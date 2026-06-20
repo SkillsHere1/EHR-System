@@ -75,28 +75,64 @@ This project is a modern, full-stack Electronic Health Record (EHR) system desig
 ## ⚙️ How to Run
 
 ### Prerequisites
-- Python 3.8+
-- Node.js & npm
+- Python 3.8+ (on macOS: `brew install python` or use the official installer)
+- Node.js & npm (on macOS: `brew install node` or use the official installer)
+- Git
 
-### 1. Backend Setup
+### Option A: One-Command Launcher (Recommended)
+
+The cross-platform `launcher.py` script starts both servers with a single command:
+
+```bash
+# Windows
+python launcher.py
+
+# macOS / Linux
+python3 launcher.py
+```
+
+> The launcher auto-detects your OS, checks for dependencies, runs `npm install` if needed, and starts both the Django backend and Vite frontend simultaneously.
+
+### Option B: Manual Setup
+
+#### 1. Backend Setup
+
+**Windows:**
 ```bash
 cd backend
 python -m venv venv
-# Windows
 venv\Scripts\activate
-# Mac/Linux
-source venv/bin/activate
-
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver
+python manage.py runserver 0.0.0.0:8000
+```
+
+**macOS / Linux:**
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver 0.0.0.0:8000
 ```
 *Server runs at: `http://localhost:8000`*
 
-### 2. Frontend Setup
+#### 2. Frontend Setup (Same on all platforms)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 *App runs at: `http://localhost:5173`*
+
+### Platform Notes
+
+| Component | Windows | macOS / Linux |
+|---|---|---|
+| Python venv activate | `venv\Scripts\activate` | `source venv/bin/activate` |
+| Python command | `python` | `python3` |
+| Launcher | `python launcher.py` or `EHR-Launcher.exe` | `python3 launcher.py` |
+| All other commands | Same | Same |
+
+> **Note:** The `EHR-Launcher.exe` is a Windows-only convenience binary. On macOS/Linux, use `python3 launcher.py` instead.

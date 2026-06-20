@@ -4,13 +4,14 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .models import Prescription
 from .serializers import PrescriptionSerializer
+from core.permissions import HasPharmacistAccess
 
 
 class PrescriptionViewSet(viewsets.ModelViewSet):
     """ViewSet for Prescription CRUD operations"""
     queryset = Prescription.objects.all()
     serializer_class = PrescriptionSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasPharmacistAccess]
     pagination_class = None
 
     def get_queryset(self):

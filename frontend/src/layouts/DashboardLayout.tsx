@@ -27,12 +27,12 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-    { path: '/', icon: LayoutDashboard, labelKey: 'sidebar_dashboard' },
-    { path: '/patients', icon: Users, labelKey: 'sidebar_patients' },
-    { path: '/appointments', icon: Calendar, labelKey: 'sidebar_appointments' },
-    { path: '/prescriptions', icon: FileText, labelKey: 'sidebar_prescriptions' },
-    { path: '/lab-results', icon: FlaskConical, labelKey: 'sidebar_lab_results' },
-    { path: '/reports', icon: BarChart3, labelKey: 'sidebar_reports' },
+    { path: '/', icon: LayoutDashboard, labelKey: 'sidebar_dashboard', allowedRoles: ['ADMIN', 'DOCTOR', 'PHARMACIST', 'LAB_TECH', 'PATIENT'] },
+    { path: '/patients', icon: Users, labelKey: 'sidebar_patients', allowedRoles: ['ADMIN', 'DOCTOR', 'PATIENT'] },
+    { path: '/appointments', icon: Calendar, labelKey: 'sidebar_appointments', allowedRoles: ['ADMIN', 'DOCTOR', 'PATIENT'] },
+    { path: '/prescriptions', icon: FileText, labelKey: 'sidebar_prescriptions', allowedRoles: ['ADMIN', 'PHARMACIST', 'DOCTOR'] },
+    { path: '/lab-results', icon: FlaskConical, labelKey: 'sidebar_lab_results', allowedRoles: ['ADMIN', 'LAB_TECH', 'DOCTOR'] },
+    { path: '/reports', icon: BarChart3, labelKey: 'sidebar_reports', allowedRoles: ['ADMIN', 'LAB_TECH'] },
 ];
 
 const adminNavItems = [
@@ -123,7 +123,7 @@ const DashboardLayout = () => {
 
                 {/* Navigation */}
                 <nav className="p-4 space-y-1 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 200px)' }}>
-                    {[...navItems, ...(currentUser?.role === 'ADMIN' ? adminNavItems : [])].map((item) => {
+                    {[...navItems.filter(item => !item.allowedRoles || item.allowedRoles.includes(currentUser?.role || 'PATIENT')), ...(currentUser?.role === 'ADMIN' ? adminNavItems : [])].map((item) => {
                         const Icon = item.icon;
                         const active = isActive(item.path);
                         return (

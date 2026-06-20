@@ -7,12 +7,13 @@ from django.db.models import Count
 from datetime import date, timedelta
 from .models import Patient, MedicalRecord
 from .serializers import PatientSerializer, PatientListSerializer, MedicalRecordSerializer
+from core.permissions import HasPatientAccess
 
 
 class PatientViewSet(viewsets.ModelViewSet):
     """ViewSet for Patient CRUD operations"""
     queryset = Patient.objects.all()
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasPatientAccess]
     pagination_class = None
     
     def get_serializer_class(self):
@@ -48,7 +49,7 @@ class MedicalRecordViewSet(viewsets.ModelViewSet):
     """ViewSet for MedicalRecord CRUD operations"""
     queryset = MedicalRecord.objects.all()
     serializer_class = MedicalRecordSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasPatientAccess]
     
     def get_queryset(self):
         queryset = MedicalRecord.objects.all().order_by('-visit_date')

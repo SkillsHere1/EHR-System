@@ -2,3 +2,44 @@
 
 /* Tailwind v4 dark mode configuration */
 @variant dark (.dark &);
+
+body {
+  /* Set a highly legible modern font as default */
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  
+  /* Increase baseline readability, visual clarity, and make font edges crisp */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  
+  /* Adding subtle spacing makes characters easier to distinguish */
+  letter-spacing: 0.015em;
+  
+  /* Increase default base weight from regular (400) to medium (500) for stronger presence */
+  font-weight: 500;
+  
+  /* Deep, high contrast slate for light mode */
+  color: #0f172a; 
+  
+  /* A very subtle text shadow creates a sharper edge and increases contrast against light backgrounds */
+  text-shadow: 0 0.5px 0.5px rgba(0, 0, 0, 0.05);
+}
+
+.dark body {
+  /* Bright, high contrast pure white for dark mode */
+  color: #ffffff; 
+  
+  /* A subtle white shadow in dark mode prevents 'blooming' effect and makes text ultra crisp */
+  text-shadow: 0 0.5px 0.5px rgba(255, 255, 255, 0.15);
+}
+
+/* Ensure headings stand out distinctly */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* Force crisp rendering on interactive elements as well */
+button, input, select, textarea, a {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

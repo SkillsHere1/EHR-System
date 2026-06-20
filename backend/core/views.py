@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate, get_user_model
 from .serializers import RegisterSerializer, LoginSerializer, UserSerializer
+from .permissions import IsAdmin
 import requests
 import uuid
 
@@ -354,7 +355,7 @@ class QRApproveView(APIView):
 
 class StaffListView(APIView):
     """List all staff members (non-patient users). Admin only."""
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAdmin,)
 
     def get(self, request):
         if request.user.role != 'ADMIN':
@@ -392,7 +393,7 @@ class StaffListView(APIView):
 
 class StaffDeleteView(APIView):
     """Delete (remove) a staff member. Admin only."""
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAdmin,)
 
     def delete(self, request, pk):
         if request.user.role != 'ADMIN':

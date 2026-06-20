@@ -15,6 +15,7 @@ import {
     type AppointmentType,
     type CreateAppointmentRequest,
     type Provider,
+    type Appointment,
 } from '../../api/appointments';
 import { patientsAPI, type PatientListItem } from '../../api/patients';
 

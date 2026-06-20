@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { ZoomProvider } from './contexts/ZoomContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // Layouts
@@ -29,9 +30,10 @@ import ProfilePage from './pages/dashboard/ProfilePage';
 
 function App() {
     return (
-        <ThemeProvider>
-            <LanguageProvider>
-                <BrowserRouter>
+        <ZoomProvider>
+            <ThemeProvider>
+                <LanguageProvider>
+                    <BrowserRouter>
                     <Routes>
                         <Route element={<AuthLayout />}>
                             <Route path="/login" element={<LoginPage />} />
@@ -52,13 +54,41 @@ function App() {
                         >
                             <Route path="/" element={<DashboardPage />} />
                             <Route path="/profile" element={<ProfilePage />} />
-                            <Route path="/patients" element={<PatientsPage />} />
-                            <Route path="/appointments" element={<AppointmentsPage />} />
-                            <Route path="/prescriptions" element={<PrescriptionsPage />} />
-                            <Route path="/lab-results" element={<LabResultsPage />} />
-                            <Route path="/reports" element={<ReportsPage />} />
-                            <Route path="/settings" element={<SettingsPage />} />
-                            <Route path="/staff" element={<StaffManagementPage />} />
+                            <Route path="/patients" element={
+                                <ProtectedRoute allowedRoles={['ADMIN', 'DOCTOR', 'PATIENT']}>
+                                    <PatientsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/appointments" element={
+                                <ProtectedRoute allowedRoles={['ADMIN', 'DOCTOR', 'PATIENT']}>
+                                    <AppointmentsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/prescriptions" element={
+                                <ProtectedRoute allowedRoles={['ADMIN', 'PHARMACIST', 'DOCTOR']}>
+                                    <PrescriptionsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/lab-results" element={
+                                <ProtectedRoute allowedRoles={['ADMIN', 'LAB_TECH', 'DOCTOR']}>
+                                    <LabResultsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/reports" element={
+                                <ProtectedRoute allowedRoles={['ADMIN', 'LAB_TECH']}>
+                                    <ReportsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/settings" element={
+                                <ProtectedRoute allowedRoles={['ADMIN']}>
+                                    <SettingsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/staff" element={
+                                <ProtectedRoute allowedRoles={['ADMIN']}>
+                                    <StaffManagementPage />
+                                </ProtectedRoute>
+                            } />
                         </Route>
 
                         {/* Fallback */}
@@ -67,6 +97,7 @@ function App() {
                 </BrowserRouter>
             </LanguageProvider>
         </ThemeProvider>
+        </ZoomProvider>
     );
 }
 

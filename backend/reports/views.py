@@ -2,13 +2,14 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from .models import Report
 from .serializers import ReportSerializer
+from core.permissions import HasLabTechAccess
 
 
 class ReportViewSet(viewsets.ModelViewSet):
     """ViewSet for Report CRUD operations"""
     queryset = Report.objects.all()
     serializer_class = ReportSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasLabTechAccess]
     pagination_class = None
 
     def get_queryset(self):

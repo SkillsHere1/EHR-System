@@ -5,13 +5,14 @@ from rest_framework.permissions import IsAuthenticated
 from datetime import datetime
 from .models import Appointment
 from .serializers import AppointmentSerializer
+from core.permissions import HasPatientAccess
 
 
 class AppointmentViewSet(viewsets.ModelViewSet):
     """ViewSet for Appointment CRUD operations"""
     queryset = Appointment.objects.all()
     serializer_class = AppointmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasPatientAccess]
     pagination_class = None
 
     def get_queryset(self):

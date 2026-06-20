@@ -2,13 +2,14 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from .models import LabResult
 from .serializers import LabResultSerializer
+from core.permissions import HasLabTechAccess
 
 
 class LabResultViewSet(viewsets.ModelViewSet):
     """ViewSet for LabResult CRUD operations"""
     queryset = LabResult.objects.all()
     serializer_class = LabResultSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasLabTechAccess]
     pagination_class = None
 
     def get_queryset(self):

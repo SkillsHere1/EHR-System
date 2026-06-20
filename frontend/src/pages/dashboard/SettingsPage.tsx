@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useZoom } from '../../contexts/ZoomContext';
 import {
     Settings,
     Palette,
     Bell,
     Shield,
-    Building2,
     Globe,
     Moon,
     Sun,
@@ -27,6 +27,7 @@ import {
     Eye,
     EyeOff,
     Loader2,
+    Type,
 } from 'lucide-react';
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -46,6 +47,7 @@ interface NotifPref {
 const SettingsPage = () => {
     const { lang, t, toggleLanguage } = useLanguage();
     const { isDark, toggleTheme } = useTheme();
+    const { zoomLevel, setZoomLevel, resetZoom } = useZoom();
 
     const [activeTab, setActiveTab] = useState<SettingsTab>('preferences');
     const [saving, setSaving] = useState(false);
@@ -231,6 +233,47 @@ const SettingsPage = () => {
                         >
                             <Moon className="w-4 h-4" />
                             {t('dark_mode' as any)}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* UI Scaling / Zoom */}
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
+                <div className="flex flex-col gap-4">
+                    <div className="flex items-center gap-4">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                            <Type className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                        </div>
+                        <div>
+                            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                                {lang === 'ar' ? 'حجم الخط والتكبير' : 'Font Size & UI Zoom'}
+                            </h3>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                                {lang === 'ar' ? 'اضبط حجم واجهة المستخدم لتسهيل القراءة' : 'Adjust the size of the user interface for easier reading'}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-4 mt-2 px-2">
+                        <span className="text-sm font-medium text-gray-500">A</span>
+                        <input
+                            type="range"
+                            min="0.8"
+                            max="1.5"
+                            step="0.05"
+                            value={zoomLevel}
+                            onChange={(e) => setZoomLevel(parseFloat(e.target.value))}
+                            className="flex-1 h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                        />
+                        <span className="text-lg font-medium text-gray-700 dark:text-gray-300">A</span>
+                        <span className="w-12 text-right text-sm font-medium text-teal-600 dark:text-teal-400">
+                            {Math.round(zoomLevel * 100)}%
+                        </span>
+                        <button
+                            onClick={resetZoom}
+                            className="ml-2 px-3 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
+                        >
+                            {lang === 'ar' ? 'إعادة ضبط' : 'Reset'}
                         </button>
                     </div>
                 </div>
